@@ -147,6 +147,17 @@ test('the load after a missed page is armed again', () => {
     assert.deepEqual(calls, ['scripts page 3 loading', 'styles page 3 interactive']);
 });
 
+test('arming the frame again (a second Connect from the server picker) injects each page once, with the new hooks', () => {
+    loadPage();
+    calls = [];
+    armFrameInjection(frame, {
+        scripts: (doc) => calls.push(`new scripts ${doc.name} ${doc.readyState}`),
+        styles: (doc) => calls.push(`new styles ${doc.name} ${doc.readyState}`)
+    });
+    loadPage();
+    assert.deepEqual(calls, ['new scripts page 2 loading', 'new styles page 2 interactive']);
+});
+
 test('the poll stops once a page is injected', () => {
     loadPage();
     calls = [];

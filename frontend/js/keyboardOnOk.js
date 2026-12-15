@@ -9,8 +9,8 @@
 // it is made editable and focused again, and the keyboard opens with no button held. Arrowing past the boxes no longer
 // pops the keyboard either. OK is kept from the page while the box is held, or it would submit the form.
 //
-// Installs once per page: the shell may inject its scripts into one page twice, and a second copy would hold the box
-// again as the first one re-focuses it, so OK would never open the keyboard.
+// Installs once per page, should the script ever run twice in one (the shell did inject it twice before sean.6): a
+// second copy would hold the box again as the first one re-focuses it, so OK would never open the keyboard.
 function holdKeyboardUntilOk(win) {
     if (win.keyboardOnOkInstalled) {
         return;

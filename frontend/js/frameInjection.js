@@ -11,7 +11,18 @@
 // its own device id, and the Dashboard showed the TV twice (2026-12-15).
 //
 // Call it before setting the frame's src. hooks.scripts(document) and hooks.styles(document) do the injecting.
+//
+// A frame is armed once. Each Connect from the server picker calls this again for the same frame; it only swaps in
+// the new hooks. Arming it anew left the first arming's listeners in place, so every page after a second Connect got
+// the scripts twice (every webOS.js listener fired twice; seen on the TV 2026-12-15).
 function armFrameInjection(contentFrame, hooks) {
+    if (contentFrame.frameInjection) {
+        contentFrame.frameInjection.hooks = hooks;
+        return;
+    }
+    var armed = { hooks: hooks };
+    contentFrame.frameInjection = armed;
+
     var timer;
     var scriptsDocument = null;
     var stylesDocument = null;
@@ -22,7 +33,7 @@ function armFrameInjection(contentFrame, hooks) {
         }
         scriptsDocument = contentDocument;
 
-        hooks.scripts(contentDocument);
+        armed.hooks.scripts(contentDocument);
     }
 
     // The unload listener lives on the page's window, which goes away with the page: add it again for each page.
@@ -40,7 +51,7 @@ function armFrameInjection(contentFrame, hooks) {
 
         if (stylesDocument !== contentDocument) {
             stylesDocument = contentDocument;
-            hooks.styles(contentDocument);
+            armed.hooks.styles(contentDocument);
         }
 
         watchWindow();

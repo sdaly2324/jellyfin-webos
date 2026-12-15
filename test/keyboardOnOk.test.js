@@ -113,7 +113,7 @@ test('coming back to a box after typing in it holds it again', () => {
     assert.equal(box.opened, 1);
 });
 
-test('installed twice in one page (the shell can inject its scripts twice), OK still opens the keyboard', () => {
+test('installed twice in one page, OK still opens the keyboard', () => {
     holdKeyboardUntilOk(win);
     box.focus();
     pressOk(box);

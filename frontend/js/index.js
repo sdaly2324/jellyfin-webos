@@ -16,7 +16,7 @@ var manifest = false;
 // only when appinfo.json's upstream version changes.
 // appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
 // package script names the .ipk from it.
-var forkBuild = 'sean.5';
+var forkBuild = 'sean.6';
 
 var appInfo = {
     deviceId: null,
