@@ -16,7 +16,7 @@ var manifest = false;
 // only when appinfo.json's upstream version changes.
 // appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
 // package script names the .ipk from it.
-var forkBuild = 'sean.3';
+var forkBuild = 'sean.4';
 
 var appInfo = {
     deviceId: null,
@@ -482,71 +482,23 @@ function handoff(url, bundle) {
     document.querySelector('.container').style.display = 'none';
 
     var contentFrame = document.querySelector('#contentFrame');
-    var contentWindow = contentFrame.contentWindow;
 
-    var timer;
-    var scriptsInjected = false;
+    // AppInfo, DeviceInfo and webOS.js (window.NativeShell): see frameInjection.js for when and why.
+    armFrameInjection(contentFrame, {
+        scripts: function (contentDocument) {
+            injectScriptText(contentDocument, 'window.AppInfo = ' + JSON.stringify(appInfo) + ';');
+            injectScriptText(contentDocument, 'window.DeviceInfo = ' + JSON.stringify(deviceInfo) + ';');
 
-    // AppInfo, DeviceInfo and webOS.js (window.NativeShell) must run BEFORE jellyfin-web's own scripts: jellyfin-web
-    // reads NativeShell's app name, version, device name and id once, when it creates its ApiClient, and its bundles
-    // are deferred, so they run just before DOMContentLoaded. Injected at DOMContentLoaded, the server saw the TV as
-    // "Jellyfin Web <web version>". So the scripts go in as soon as the frame's <head> exists; the CSS still waits
-    // for DOMContentLoaded, as it needs <body>.
-    function injectScripts() {
-        if (scriptsInjected) {
-            return;
-        }
-        scriptsInjected = true;
-
-        injectScriptText(contentFrame.contentDocument, 'window.AppInfo = ' + JSON.stringify(appInfo) + ';');
-        injectScriptText(contentFrame.contentDocument, 'window.DeviceInfo = ' + JSON.stringify(deviceInfo) + ';');
-
-        if (bundle.js) {
-            injectScriptText(contentFrame.contentDocument, bundle.js);
-        }
-    }
-
-    function onLoad() {
-        clearInterval(timer);
-        contentFrame.contentDocument.removeEventListener('DOMContentLoaded', onLoad);
-        contentFrame.removeEventListener('load', onLoad);
-
-        injectScripts();
-
-        if (bundle.css) {
-            injectStyleText(contentFrame.contentDocument, bundle.css);
-        }
-    }
-
-    function onUnload() {
-        contentWindow.removeEventListener('unload', onUnload);
-
-        timer = setInterval(function () {
-            var contentDocument = contentFrame.contentDocument;
-
-            switch (contentDocument.readyState) {
-                case 'loading':
-                    // Keep polling until the parser has created <head>.
-                    if (!contentDocument.head) {
-                        break;
-                    }
-                    clearInterval(timer);
-                    injectScripts();
-                    contentDocument.addEventListener('DOMContentLoaded', onLoad);
-                    break;
-
-                // In the case of "loading" is not caught
-                case 'interactive':
-                    onLoad();
-                    break;
+            if (bundle.js) {
+                injectScriptText(contentDocument, bundle.js);
             }
-        }, 0);
-    }
-
-    contentWindow.addEventListener('unload', onUnload);
-
-    // In the case of "loading" and "interactive" are not caught
-    contentFrame.addEventListener('load', onLoad);
+        },
+        styles: function (contentDocument) {
+            if (bundle.css) {
+                injectStyleText(contentDocument, bundle.css);
+            }
+        }
+    });
 
     // Ensure deviceInfo is available before loading the iframe.
     // webOS.deviceInfo() is an async Luna service call that may not have completed yet.
