@@ -6,7 +6,7 @@
     "title": "Jellyfin",
     "type": "web",
     "version": "1.2.2",
-    "splashBackground": "assets/splash.png",
+    "splashBackground": "assets/splash-sean.png",
     "bgColor": "#000b25",
     "vendor": "Jellyfin Project",
     "largeIcon": "assets/icon-130.png",
