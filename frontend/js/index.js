@@ -10,12 +10,13 @@ var server_info = false;
 var manifest = false;
 
 // Sean's fork build: "<appinfo.json version>-sean.<n>" (e.g. 1.2.2-sean.1), reported as AppHost.appVersion() and
-// drawn on LG's launch splash by tools/stamp-splash.js (rerun it after changing this). The server's device list does
-// NOT show it: it records the TV as jellyfin-web's own name and version.
-// Bump n on every rebuild of the same upstream version; back to sean.1 after a rebase.
+// drawn on LG's launch splash by tools/stamp-splash.js (rerun it after changing this). jellyfin-web sends it to the
+// server (see the early injection in handoff()), so the Dashboard shows "Jellyfin for WebOS <this version>".
+// Bump n on every rebuild of the same upstream version (a rebase onto newer upstream commits too); back to sean.1
+// only when appinfo.json's upstream version changes.
 // appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
 // package script names the .ipk from it.
-var forkBuild = 'sean.2';
+var forkBuild = 'sean.3';
 
 var appInfo = {
     deviceId: null,
