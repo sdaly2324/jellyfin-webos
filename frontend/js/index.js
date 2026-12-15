@@ -16,7 +16,7 @@ var manifest = false;
 // only when appinfo.json's upstream version changes.
 // appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
 // package script names the .ipk from it.
-var forkBuild = 'sean.4';
+var forkBuild = 'sean.5';
 
 var appInfo = {
     deviceId: null,
@@ -443,7 +443,7 @@ function loadUrl(url, success, failure) {
 function getTextToInject(success, failure) {
     var bundle = {};
 
-    var urls = ['js/webOS.js', 'css/webOS.css'];
+    var urls = ['js/webOS.js', 'js/keyboardOnOk.js', 'css/webOS.css'];
 
     // imitate promises as they're borked in at least WebOS 2
     var looper = function (idx) {
