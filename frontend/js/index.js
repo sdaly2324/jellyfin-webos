@@ -9,6 +9,12 @@ var curr_req = false;
 var server_info = false;
 var manifest = false;
 
+// Sean's fork build: shown as "<appinfo.json version>-sean.<n>" (e.g. 1.2.2-sean.1) in jellyfin-web and the server's
+// Dashboard device list. Bump n on every rebuild of the same upstream version; back to sean.1 after a rebase.
+// appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
+// package script names the .ipk from it.
+var forkBuild = 'sean.1';
+
 var appInfo = {
     deviceId: null,
     deviceName: 'LG Smart TV',
@@ -169,7 +175,7 @@ function Init() {
 
     webOS.fetchAppInfo(function (info) {
         if (info) {
-            appInfo.appVersion = info.version;
+            appInfo.appVersion = info.version + '-' + forkBuild;
         } else {
             console.error('Error occurs while getting appinfo.json.');
         }
