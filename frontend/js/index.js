@@ -15,7 +15,7 @@ var manifest = false;
 // Bump n on every rebuild of the same upstream version; back to sean.1 after a rebase.
 // appinfo.json / package.json keep upstream's plain x.y.z: webOS packaging wants a numeric version, and the
 // package script names the .ipk from it.
-var forkBuild = 'sean.1';
+var forkBuild = 'sean.2';
 
 var appInfo = {
     deviceId: null,
@@ -484,11 +484,18 @@ function handoff(url, bundle) {
     var contentWindow = contentFrame.contentWindow;
 
     var timer;
+    var scriptsInjected = false;
 
-    function onLoad() {
-        clearInterval(timer);
-        contentFrame.contentDocument.removeEventListener('DOMContentLoaded', onLoad);
-        contentFrame.removeEventListener('load', onLoad);
+    // AppInfo, DeviceInfo and webOS.js (window.NativeShell) must run BEFORE jellyfin-web's own scripts: jellyfin-web
+    // reads NativeShell's app name, version, device name and id once, when it creates its ApiClient, and its bundles
+    // are deferred, so they run just before DOMContentLoaded. Injected at DOMContentLoaded, the server saw the TV as
+    // "Jellyfin Web <web version>". So the scripts go in as soon as the frame's <head> exists; the CSS still waits
+    // for DOMContentLoaded, as it needs <body>.
+    function injectScripts() {
+        if (scriptsInjected) {
+            return;
+        }
+        scriptsInjected = true;
 
         injectScriptText(contentFrame.contentDocument, 'window.AppInfo = ' + JSON.stringify(appInfo) + ';');
         injectScriptText(contentFrame.contentDocument, 'window.DeviceInfo = ' + JSON.stringify(deviceInfo) + ';');
@@ -496,6 +503,14 @@ function handoff(url, bundle) {
         if (bundle.js) {
             injectScriptText(contentFrame.contentDocument, bundle.js);
         }
+    }
+
+    function onLoad() {
+        clearInterval(timer);
+        contentFrame.contentDocument.removeEventListener('DOMContentLoaded', onLoad);
+        contentFrame.removeEventListener('load', onLoad);
+
+        injectScripts();
 
         if (bundle.css) {
             injectStyleText(contentFrame.contentDocument, bundle.css);
@@ -510,7 +525,12 @@ function handoff(url, bundle) {
 
             switch (contentDocument.readyState) {
                 case 'loading':
+                    // Keep polling until the parser has created <head>.
+                    if (!contentDocument.head) {
+                        break;
+                    }
                     clearInterval(timer);
+                    injectScripts();
                     contentDocument.addEventListener('DOMContentLoaded', onLoad);
                     break;
 
