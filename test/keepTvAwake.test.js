@@ -6,8 +6,8 @@ const REGISTER = 'luna://com.webos.service.tvpower/power/registerScreenSaverRequ
 const RESPOND = 'luna://com.webos.service.tvpower/power/responseScreenSaverRequest';
 
 // The app's outer window (the shell) with the TV's service bridge, holding jellyfin-web in #contentFrame. `screens` are
-// jellyfin-web's elements marked data-keep-tv-awake, `players` its music player elements; only the two selectors the
-// code may ask for are answered.
+// jellyfin-web's elements marked data-keep-tv-awake, `players` its music player elements; only the three selectors
+// the code may ask for are answered.
 class FakeWindow {
     constructor() {
         const calls = this.calls = [];
@@ -27,6 +27,7 @@ class FakeWindow {
         this.frame.contentDocument = {
             querySelectorAll: (selector) => {
                 if (selector === '[data-keep-tv-awake]') return this.screens;
+                if (selector === '[data-keep-tv-awake="without-music"]') return this.screens.filter((el) => el.mark === 'without-music');
                 if (selector === 'audio') return this.players;
                 throw new Error(`unexpected selector ${selector}`);
             }
@@ -47,7 +48,7 @@ class FakeWindow {
 }
 
 // A hidden page (display: none) has no client rects.
-const screen = ({ isShowing }) => ({ getClientRects: () => (isShowing ? [{}] : []) });
+const screen = ({ isShowing, mark = 'true' }) => ({ mark, getClientRects: () => (isShowing ? [{}] : []) });
 const player = ({ paused = false, ended = false } = {}) => ({ paused, ended });
 
 let win;
@@ -94,6 +95,16 @@ test('allows it when music plays on a screen without the mark', () => {
 test('allows it when the marked screen is still in the page but hidden', () => {
     win.screens = [screen({ isShowing: false })];
     win.players = [player()];
+    assert.equal(win.askForScreensaver()[0].ack, true);
+});
+
+test('refuses it without music on a screen marked as needing none (the photo slideshow)', () => {
+    win.screens = [screen({ isShowing: true, mark: 'without-music' })];
+    assert.equal(win.askForScreensaver()[0].ack, false);
+});
+
+test('allows it when the screen that needs no music is hidden', () => {
+    win.screens = [screen({ isShowing: false, mark: 'without-music' })];
     assert.equal(win.askForScreensaver()[0].ack, true);
 });
 

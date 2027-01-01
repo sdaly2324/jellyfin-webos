@@ -4,9 +4,12 @@
 // has no video, so it came up over the lyrics page. Before it starts, the TV asks every registered app: ack false
 // refuses it, ack true allows it. The call is not documented by LG; Kodi's webOS build uses the same one.
 //
-// Refused only while music plays AND a screen marked data-keep-tv-awake is showing. jellyfin-web marks its own
-// full-screen music screens, so a new one there needs no change here. Everywhere else a still picture could burn into
-// the OLED, so the screensaver is allowed.
+// Refused only while a screen that jellyfin-web marked is showing:
+//   data-keep-tv-awake                   a full-screen music screen: refused only while music plays
+//   data-keep-tv-awake="without-music"   refused with or without music: the photo slideshow, which carries the mark
+//                                        only while its photos keep changing
+// A new screen there needs only its mark, no change here. Everywhere else a still picture could burn into the OLED,
+// so the screensaver is allowed.
 //
 // Runs in the shell (index.html), not in the jellyfin-web frame: the TV takes one registration per client name, and
 // refuses a second with "The client is already registered". Registered from the frame, it was lost at the first reload
@@ -36,7 +39,11 @@ function keepTvAwake(win) {
             return Array.prototype.some.call(page.querySelectorAll(selector), predicate);
         }
 
-        return !!page && hasMatch('[data-keep-tv-awake]', isShowing) && hasMatch('audio', isPlaying);
+        if (!page) {
+            return false;
+        }
+        return hasMatch('[data-keep-tv-awake="without-music"]', isShowing)
+            || (hasMatch('[data-keep-tv-awake]', isShowing) && hasMatch('audio', isPlaying));
     }
 
     function answerRequest(timestamp) {
